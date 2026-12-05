@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F1A2C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFD84D'/%3E%3Cpath d='M17 33l10 10 20-22' fill='none' stroke='%230F1A2C' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Jan Mocks Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a sticky tab bar over a stack of day sheets, like an exam timetable pinned to a wall, with a yellow highlighter marking today. */
+:root {
+  --bg: #F1F4F9;
+  --surface: #FFFFFF;
+  --surface-2: #E7ECF4;
+  --ink: #0F1A2C;
+  --ink-2: #46546B;
+  --line: #D3DAE6;
+  --hl: #FFD84D;
+  --hl-ink: #3A2E00;
+  --m: #2650BE;
+  --t: #BF4524;
+  --e: #8F5700;
+  --c: #6A3CC4;
+  --a: #0A6F64;
+  --r: #4A5870;
+  --font-d: 'Space Grotesk', system-ui, sans-serif;
+  --font-b: 'Inter', system-ui, sans-serif;
+  --font-m: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1320; --surface: #141E2E; --surface-2: #1B2840; --ink: #E9EEF6; --ink-2: #A0AEC3; --line: #263449;
+    --hl: #E9C23A; --hl-ink: #231B00;
+    --m: #8EAEFF; --t: #FF9C7A; --e: #EDB955; --c: #BEA4FF; --a: #58D6C4; --r: #9EADC4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1320; --surface: #141E2E; --surface-2: #1B2840; --ink: #E9EEF6; --ink-2: #A0AEC3; --line: #263449;
+  --hl: #E9C23A; --hl-ink: #231B00;
+  --m: #8EAEFF; --t: #FF9C7A; --e: #EDB955; --c: #BEA4FF; --a: #58D6C4; --r: #9EADC4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-b); font-size: 15px; line-height: 1.5;
+  padding-block: 0 56px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap {
+  max-width: 980px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mono { font-family: var(--font-m); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--font-d); text-wrap: balance; margin: 0; line-height: 1.15; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* hero */
+.hero { padding-block: 28px 20px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; }
+h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 700; letter-spacing: -0.01em; }
+.lede { margin-top: 10px; color: var(--ink-2); max-width: 62ch; }
+.alert {
+  margin-top: 16px; padding: 10px 14px; border-radius: 8px;
+  background: var(--hl); color: var(--hl-ink); font-weight: 500; max-width: 62ch;
+}
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; padding: 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.stat dt { font-size: 12px; color: var(--ink-2); letter-spacing: .03em; }
+.stat dd { margin: 2px 0 0; font-family: var(--font-d); font-weight: 700; font-size: 26px; line-height: 1.2; }
+.stat dd small { font-family: var(--font-b); font-weight: 500; font-size: 13px; color: var(--ink-2); }
+.bars { margin-top: 20px; display: grid; gap: 8px; }
+.brow { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; gap: 12px; align-items: center; font-size: 13px; }
+.brow .lbl { color: var(--ink); }
+.brow .val { text-align: right; color: var(--ink-2); white-space: nowrap; font-size: 12px; }
+.trk { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.trk > i { display: block; height: 100%; background: var(--g); }
+.bars-h { font-size: 12px; letter-spacing: .04em; color: var(--ink-2); margin-bottom: 2px; }
+
+/* tabs */
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabs .wrap { display: flex; gap: 4px; overflow-x: auto; }
+.tab {
+  background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 14px 9px;
+  font-family: var(--font-d); font-weight: 500; font-size: 16px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--hl); }
+.tab:focus-visible, .btn:focus-visible, .fchip:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+.panel { padding-block: 22px; }
+
+/* buttons */
+.btn {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 500; font-size: 14px;
+}
+.btn:hover { background: var(--surface-2); }
+.daynav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+
+/* day sheets */
+.dayhead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.dayhead h2 { font-size: clamp(24px, 4.5vw, 32px); font-weight: 700; }
+.tag { font-size: 12px; font-weight: 600; letter-spacing: .03em; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface); white-space: nowrap; }
+.tag.heavy { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tag.light { border-style: dashed; }
+.tag.rest { background: var(--surface-2); }
+.daysub { color: var(--ink-2); margin-bottom: 10px; }
+.dprog { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; max-width: 360px; margin-bottom: 14px; }
+.dprog > i { display: block; height: 100%; background: var(--ink); width: 0; transition: width .25s; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+.blks { list-style: none; margin: 0; padding: 0; }
+.blk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); align-items: start; }
+.blk:first-child { border-top: 0; }
+.blk.next { background: linear-gradient(var(--hl), var(--hl)) left bottom / 100% 3px no-repeat; }
+.tick {
+  -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin: 1px 0 0; flex: none;
+  border: 2px solid var(--ink-2); border-radius: 7px; background: var(--surface); display: grid; place-content: center; cursor: pointer;
+}
+.tick:checked { background: var(--ink); border-color: var(--ink); }
+.tick:checked::after { content: ""; width: 6px; height: 12px; border: solid var(--surface); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.tick:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+.bm { display: block; cursor: pointer; min-width: 0; }
+.bl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 3px; }
+.time { font-size: 13px; font-weight: 500; }
+.dur { font-size: 12px; color: var(--ink-2); }
+.bt { display: block; overflow-wrap: anywhere; }
+.blk.done .bt, .blk.done .time { opacity: .5; }
+.chip {
+  font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: var(--g);
+  background: var(--surface-2);
+  background: color-mix(in srgb, var(--g) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--g) 38%, var(--surface));
+}
+.g-m { --g: var(--m); } .g-t { --g: var(--t); } .g-e { --g: var(--e); } .g-c { --g: var(--c); } .g-a { --g: var(--a); } .g-r { --g: var(--r); }
+.note { color: var(--ink-2); font-size: 14px; padding: 12px 0 10px; border-top: 1px solid var(--line); }
+.empty { padding: 18px 0; color: var(--ink-2); }
+
+/* schedule */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.fchip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.fchip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.week { margin-bottom: 30px; }
+.weekh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.weekh h3 { font-size: 18px; }
+.weekh span { font-size: 13px; color: var(--ink-2); }
+.day { display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.day.is-today .dd { background: linear-gradient(var(--hl), var(--hl)) left bottom / 100% 4px no-repeat; }
+.dd { align-self: start; padding-bottom: 6px; }
+.dd .dow { font-family: var(--font-d); font-weight: 700; font-size: 20px; }
+.dd .dmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.day .sheet { padding-block: 0; }
+.day .blk:first-child { padding-top: 12px; }
+.day .blk:last-child { padding-bottom: 12px; }
+.day .note { border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.day .note:first-child { border-top: 0; }
+
+/* topics and mock week */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.card h3 { font-size: 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.card dl { margin: 0; display: grid; gap: 12px; }
+.card dt { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+.card dd { margin: 0; }
+.card ul { margin: 0; padding-left: 18px; }
+.card li { margin-bottom: 2px; }
+.cnote { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.lead { color: var(--ink-2); margin-bottom: 18px; max-width: 64ch; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 22px; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-top: 1px solid var(--line); }
+tr:first-child th, tr:first-child td { border-top: 0; }
+th { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; background: var(--surface-2); }
+td:first-child { white-space: nowrap; font-weight: 500; }
+h2.sec { font-size: 22px; margin-bottom: 10px; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 18px; color: var(--ink-2); font-size: 13px; }
+
+@media (max-width: 720px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brow { grid-template-columns: 96px minmax(0, 1fr) 84px; gap: 8px; }
+  .day { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .dd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .dd .dmeta { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dprog > i { transition: none; } }
+</style>
+
+
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow mono">Thu 3 Dec to Sun 3 Jan</p>
+    <h1>Jan Mocks Planner</h1>
+    <p class="lede" id="lede"></p>
+    <p class="alert" id="booking" hidden></p>
+    <dl class="stats" id="stats"></dl>
+    <div class="bars" id="bars" aria-label="Hours by subject"></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" id="tab-today" data-tab="today" aria-selected="true">Today</button>
+    <button class="tab" role="tab" id="tab-schedule" data-tab="schedule" aria-selected="false">Full schedule</button>
+    <button class="tab" role="tab" id="tab-topics" data-tab="topics" aria-selected="false">Topics</button>
+    <button class="tab" role="tab" id="tab-mock-week" data-tab="mock-week" aria-selected="false">Mock week</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="panel" id="p-today" role="tabpanel" aria-labelledby="tab-today">
+    <div class="daynav">
+      <button class="btn" id="prev" type="button">Previous day</button>
+      <button class="btn" id="todaybtn" type="button">Today</button>
+      <button class="btn" id="next" type="button">Next day</button>
+    </div>
+    <div id="todaybody"></div>
+  </section>
+
+  <section class="panel" id="p-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+    <div class="filters" id="filters" role="group" aria-label="Filter by subject"></div>
+    <div id="schedbody"></div>
+  </section>
+
+  <section class="panel" id="p-topics" role="tabpanel" aria-labelledby="tab-topics" hidden>
+    <p class="lead">Your red, bad and unknown topics come first, alright topics second, and green topics only get recall. Numbers are your sheet's chapter numbers.</p>
+    <div class="cards" id="topiccards"></div>
+  </section>
+
+  <section class="panel" id="p-mock-week" role="tabpanel" aria-labelledby="tab-mock-week" hidden>
+    <h2 class="sec">Key dates</h2>
+    <div class="tablewrap">
+      <table>
+        <tr><th>Date</th><th>What</th><th>Note</th></tr>
+        <tr><td>Thu 17 Dec</td><td>Last school day</td><td>Holiday starts Fri 18 Dec</td></tr>
+        <tr><td>Mon 21 Dec, 6pm</td><td>TMUA booking closes</td><td>Book a day with no mock paper</td></tr>
+        <tr><td>Rest days</td><td>Sun 13 Dec, Fri 25 Dec, Sat 26 Dec, Fri 1 Jan</td><td>No study at all</td></tr>
+        <tr><td>Mon 4 Jan</td><td>School returns, mocks start</td><td>Assumed, send your mock timetable to confirm</td></tr>
+        <tr><td>Mon 4 to Fri 8 Jan</td><td>TMUA test window</td><td>Two 75 minute papers on screen, no calculator</td></tr>
+        <tr><td>Mon 8 Feb</td><td>TMUA results</td><td>In your UAT-UK account</td></tr>
+      </table>
+    </div>
+    <h2 class="sec">Rules for mock week</h2>
+    <div class="tablewrap">
+      <table>
+        <tr><th>When</th><th>What to do</th></tr>
+        <tr><td>Choosing your TMUA slot</td><td>Pick a day with no mock paper, ideally with the fewest papers either side. If you can only get a clash, take the day with the shortest mock.</td></tr>
+        <tr><td>Evenings during mocks</td><td>One 75 minute block on the next day's subject, using recall and past-paper corrections only. Stop by 8:30pm and sleep by 11pm.</td></tr>
+        <tr><td>Evening before your TMUA</td><td>One hour on the TMUA error log, no new papers.</td></tr>
+        <tr><td>After your TMUA</td><td>Evening off, then only the next day's mock subject.</td></tr>
+        <tr><td>48 hours before each mock</td><td>No new topics. Definitions, formulas, diagrams and corrections only.</td></tr>
+        <tr><td>Within 48 hours after each mock</td><td>Mark it, log every lost mark by cause, and set the next papers' focus from that log.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span id="sync" aria-live="polite"></span>
+    <button class="btn" id="reset" type="button">Reset ticks</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- plan data ---------- */
+  var SLOTS = {
+    tonight: [],
+    school: ['18:00-19:15', '19:30-20:45'],
+    fri: ['18:00-19:15', '19:30-20:30'],
+    sat: ['09:30-12:15', '13:15-14:30', '14:45-16:00', '16:15-17:30'],
+    sun: ['10:00-11:15', '11:30-12:45', '13:45-15:00', '15:15-16:30', '16:45-17:45'],
+    hol: ['09:00-10:15', '10:30-11:45', '12:00-13:15', '14:15-15:30', '15:45-17:00', '17:15-18:30', '19:30-20:30'],
+    hsat: ['09:00-11:45', '12:00-13:15', '14:15-15:30', '15:45-17:00', '17:15-18:30', '19:30-20:30'],
+    light: ['09:00-10:15', '10:30-11:45', '12:00-13:15'],
+    sunlight: ['09:00-10:00'],
+    rest: []
+  };
+  var TYPE_LABEL = { tonight: 'First night', school: 'School day', fri: 'School day', sat: 'Weekend', sun: 'Weekend', hol: 'Heavy day', hsat: 'Heavy day', light: 'Light day', sunlight: 'Light day', rest: 'Rest day' };
+  var GROUPS = {
+    M: { k: 'm', name: 'Maths' }, L: { k: 't', name: 'TMUA' }, T: { k: 't', name: 'TMUA' },
+    E: { k: 'e', name: 'Economics' }, C: { k: 'c', name: 'Computer Science' },
+    A: { k: 'a', name: 'Apprenticeship' }, F: { k: 'r', name: 'Review' }, X: { k: 'r', name: 'Review' }
+  };
+  var GROUP_ORDER = ['m', 't', 'e', 'c', 'a', 'r'];
+  var GROUP_NAME = { m: 'Maths', t: 'TMUA', e: 'Economics', c: 'Computer Science', a: 'Apprenticeship', r: 'Review and catch-up' };
+
+  function B(c, t, span, time) { return { c: c, t: t, span: span || 1, time: time || null }; }
+  var TMUA_T = 'Full timed TMUA sitting: two 75 minute papers, 15 minute break, no calculator, on screen if you can.';
+  var MARK = 'Mark it and update your error log: every miss, its topic and why.';
+  var FIX = 'Mark it and fix every lost mark.';
+
+  var RAW = [
+    { d: '2026-12-03', y: 'tonight', n: 'One hour tonight, then sleep.', b: [
+      B('M', 'Rate every chapter in your Maths sheet, then book your TMUA slot.', 1, '21:00-21:25'),
+      B('C', '7.3 lists, 7.4 stacks.', 1, '21:25-22:00')] },
+    { d: '2026-12-04', y: 'fri', b: [
+      B('E', '6.1-6.4 labour market: demand, supply, competitive and imperfect labour markets.'),
+      B('A', 'Motivation answers: why front office, why FICC, why each firm.')] },
+    { d: '2026-12-05', y: 'sat', b: [
+      B('T', 'Baseline sitting. ' + TMUA_T),
+      B('F', MARK),
+      B('C', '7.5 hash tables, 7.6 graphs.'),
+      B('E', '6.5-6.7 unions, minimum wage, discrimination.')] },
+    { d: '2026-12-06', y: 'sun', b: [
+      B('M', 'Y1 Ch 1-3: algebra, quadratics, equations and inequalities.'),
+      B('C', '7.7 trees (40 min), 6.4 floating point (35 min).'),
+      B('E', '7.1-7.3 income and wealth distribution.'),
+      B('L', 'TMUA Paper 2 logic basics: converse, necessary and sufficient.'),
+      B('A', 'Situational judgement and numerical test practice.')] },
+    { d: '2026-12-07', y: 'school', b: [
+      B('C', '6.5 bitwise (30 min), 8.1-8.2 logic gates and simplification (45 min).'),
+      B('M', 'Y1 Ch 4-5: graphs, transformations, straight lines.')] },
+    { d: '2026-12-08', y: 'school', b: [
+      B('E', '14.1-14.3 globalisation, trade, balance of payments.'),
+      B('C', '8.3-8.4 Karnaugh maps, adders, flip-flops.')] },
+    { d: '2026-12-09', y: 'school', b: [
+      B('M', 'Y1 Ch 6-7: circles, algebraic methods and proof.'),
+      B('C', '5.1-5.3 internet structure, communication, network security.')] },
+    { d: '2026-12-10', y: 'school', b: [
+      B('E', '15.1-15.2 exchange rates, growth and development.'),
+      B('C', '5.4-5.5 HTML, CSS, web forms, JavaScript.')] },
+    { d: '2026-12-11', y: 'fri', b: [
+      B('L', 'TMUA Paper 2 proof: deduction, counterexample, contradiction.'),
+      B('A', 'Competency stories (STAR): trading simulator NEA, Young Economist final, Quotient Academy.')] },
+    { d: '2026-12-12', y: 'sat', b: [
+      B('T', 'Second sitting. ' + TMUA_T),
+      B('F', MARK),
+      B('C', '5.6-5.7 search indexing, client-server and peer-to-peer.'),
+      B('E', '2.1-2.4 behavioural economics.')] },
+    { d: '2026-12-13', y: 'rest', n: 'Rest day 1 of 4. No study at all.', b: [] },
+    { d: '2026-12-14', y: 'school', b: [
+      B('C', '10.2-10.4 thinking ahead, procedurally, logically.'),
+      B('M', 'Y1 Ch 8-10: binomial, trig ratios, identities and equations.')] },
+    { d: '2026-12-15', y: 'school', b: [
+      B('E', 'One timed 25-mark essay on the labour market or trade, then mark it.'),
+      B('C', '10.5-10.6 problem recognition and solving, then 11.1-11.2 basics and selection.')] },
+    { d: '2026-12-16', y: 'school', b: [
+      B('M', 'Y1 Ch 11-14: vectors, differentiation, integration, exponentials and logs.'),
+      B('C', '11.3-11.4 iteration, subroutines, recursion.')] },
+    { d: '2026-12-17', y: 'school', n: 'Last school day. The holiday starts tomorrow.', b: [
+      B('C', '12.1-12.3 algorithm analysis, searching, bubble and insertion sort.'),
+      B('A', 'Record three video answers and review them.')] },
+
+    { d: '2026-12-18', y: 'hol', b: [
+      B('C', '11.5-11.6 IDE, object-oriented techniques.'),
+      B('C', '12.4-12.6 merge and quick sort, graph traversal, optimisation.'),
+      B('E', '11.1-11.4 growth, unemployment, inflation, policy conflicts.'),
+      B('M', 'Y2 Ch 1-2: algebraic methods, functions and graphs.'),
+      B('L', 'TMUA Paper 2: one timed section (40 min), then review (35 min).'),
+      B('E', '12.1-12.4 financial markets, monetary policy.'),
+      B('A', 'FICC basics: bond prices and yields, FX, equities.')] },
+    { d: '2026-12-19', y: 'hsat', b: [
+      B('T', 'Third sitting. ' + TMUA_T),
+      B('F', MARK),
+      B('C', 'Chapter 9. Swap for 3.1-3.4 if chapter 9 is already green.'),
+      B('C', '7.3-7.7 exam questions: explain the structure, then apply it to a scenario.'),
+      B('M', 'Mechanics past-paper questions: forces and connected particles.'),
+      B('A', 'Mental maths drills and a numerical test.')] },
+    { d: '2026-12-20', y: 'hol', b: [
+      B('M', 'Y2 Ch 3-4: sequences and series, binomial.'),
+      B('E', '13.1-13.2 fiscal and supply-side policy, 10.5-10.6 short-run and long-run supply.'),
+      B('C', '3.1-3.4 software development.'),
+      B('L', 'TMUA Paper 2: two timed sections with review.'),
+      B('E', '4.1-4.5 and 4.8 production, costs, scale, technology.'),
+      B('C', '6.4-6.5 and 8.1-8.4 exam questions: floating point, bitwise, Boolean algebra.'),
+      B('A', 'Situational judgement test practice and review.')] },
+    { d: '2026-12-21', y: 'hol', n: 'TMUA booking closes at 6pm today. Book before you start.', b: [
+      B('M', 'Y2 Ch 5-7: radians, trig functions.'),
+      B('C', '4.1-4.6 compression, hashing, databases, SQL, transactions.'),
+      B('E', '5.1-5.6 market structures and monopoly.'),
+      B('M', 'Statistics: distributions and hypothesis tests, past-paper questions.'),
+      B('C', '5.1-5.7 networks and web exam questions.'),
+      B('E', 'One timed 25-mark essay on a weak chapter (6, 7, 14 or 15), then mark it.'),
+      B('A', 'Record two video answers on your weakest questions.')] },
+    { d: '2026-12-22', y: 'hol', b: [
+      B('L', 'TMUA Paper 2: two timed sections with review.'),
+      B('M', 'Y2 Ch 8-9: parametric equations, differentiation.'),
+      B('E', '5.10-5.12 contestable markets, surplus, plus 8.4 externalities.'),
+      B('C', '2.3-2.4 applications, translators, then 10.2-10.6 exam questions.'),
+      B('E', '8.6-8.10 market imperfections, competition policy, government failure.'),
+      B('M', 'Statistics and Mechanics mixed questions.'),
+      B('X', 'Catch-up: finish anything you skipped and redo error-log questions.')] },
+    { d: '2026-12-23', y: 'hol', b: [
+      B('M', 'Y2 Ch 10-11: numerical methods, integration.'),
+      B('E', '3.4-3.6 elasticity, equilibrium, linked markets.'),
+      B('C', '11-12 exam questions: write and trace code, algorithm scenarios.'),
+      B('L', 'TMUA Paper 1 drill: one timed set on algebra, sequences, calculus.'),
+      B('E', 'One timed data-response question, then mark it.'),
+      B('M', 'Statistics and Mechanics timed question set.'),
+      B('A', 'Read three market headlines and explain each aloud in 2 minutes.')] },
+    { d: '2026-12-24', y: 'light', n: 'Light day. Finished by 1:15pm.', b: [
+      B('E', 'One timed 25-mark essay on market failure.'),
+      B('C', 'Paper 2 style question set.'),
+      B('X', 'Catch-up and error-log review.')] },
+    { d: '2026-12-25', y: 'rest', n: 'Rest day 2 of 4. No study at all.', b: [] },
+    { d: '2026-12-26', y: 'rest', n: 'Rest day 3 of 4. No study at all.', b: [] },
+    { d: '2026-12-27', y: 'light', n: 'Light day. Finished by 1:15pm.', b: [
+      B('F', 'Review the TMUA and Maths error logs.'),
+      B('C', 'Closed-book recall: data structures, floating point, bitwise, Boolean algebra, then check.'),
+      B('E', 'Closed-book recall: chapters 6, 7, 14, 15, then check.')] },
+    { d: '2026-12-28', y: 'hol', b: [
+      B('M', 'Timed Maths Pure paper, 2 hours.', 2, '09:00-11:00'),
+      B('F', FIX),
+      B('E', 'Timed Economics paper, 2 hours.', 2, '14:15-16:15'),
+      B('F', FIX),
+      B('A', 'Prepare answers for a mock interview.')] },
+    { d: '2026-12-29', y: 'hol', b: [
+      B('T', 'Fourth sitting. ' + TMUA_T, 2, '09:00-11:45'),
+      B('F', MARK),
+      B('C', 'Timed Paper 1 style, 2 hours 30.', 2, '14:15-16:45'),
+      B('F', FIX),
+      B('X', 'Catch-up: finish anything you skipped and redo error-log questions.')] },
+    { d: '2026-12-30', y: 'hol', b: [
+      B('C', 'Timed Paper 2 style, 2 hours 30.', 2, '09:00-11:30'),
+      B('F', FIX),
+      B('M', 'Timed Statistics and Mechanics paper, 2 hours.', 2, '14:15-16:15'),
+      B('F', FIX),
+      B('A', 'Mock FICC interview with Claude (45 min), then 15 min of notes.')] },
+    { d: '2026-12-31', y: 'light', n: 'Light day. Finished by 1:15pm.', b: [
+      B('M', 'Your weakest Y2 chapters, exam questions.'),
+      B('L', 'Error-log questions from all five TMUA sittings.'),
+      B('E', 'Closed-book recall of your essay structures and diagrams.')] },
+    { d: '2027-01-01', y: 'rest', n: 'Rest day 4 of 4. No study at all.', b: [] },
+    { d: '2027-01-02', y: 'hsat', b: [
+      B('T', 'Fifth sitting, treated as the real test. ' + TMUA_T),
+      B('F', MARK),
+      B('E', 'One timed essay and one data-response question.'),
+      B('C', 'One timed Paper 2 style question.'),
+      B('M', 'Your weakest chapters, exam questions.'),
+      B('X', 'Catch-up: finish anything outstanding.')] },
+    { d: '2027-01-03', y: 'sunlight', n: 'Pack your bag and get an early night. Mocks start tomorrow.', b: [
+      B('F', 'One page per subject: definitions, formulas and diagrams.')] }
+  ];
+
+  /* ---------- helpers ---------- */
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function pd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fd(dt) { var m = dt.getMonth() + 1, d = dt.getDate(); return dt.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d; }
+  function toM(s) { var q = s.split(':'); return +q[0] * 60 + +q[1]; }
+  function dur(time) { var p = time.split('-'); return toM(p[1]) - toM(p[0]); }
+  function hrs(m) { var h = m / 60; return (Math.round(h * 4) / 4).toString().replace(/\.0+$/, ''); }
+  function fh(m) { return hrs(m) + ' h'; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function showTime(t) { return t.replace('-', ' to '); }
+
+  var DAYS = RAW.map(function (r) {
+    var dt = pd(r.d), idx = 0, sl = SLOTS[r.y], blocks = [], total = 0;
+    r.b.forEach(function (b, i) {
+      var time = b.time;
+      if (!time) { time = sl[idx].split('-')[0] + '-' + sl[idx + b.span - 1].split('-')[1]; }
+      idx += b.span;
+      var g = GROUPS[b.c], m = dur(time);
+      total += m;
+      blocks.push({ key: r.d + ':' + i, g: g.k, gname: g.name, t: b.t, time: time, m: m, end: toM(time.split('-')[1]) });
+    });
+    return { d: r.d, dt: dt, y: r.y, n: r.n || '', blocks: blocks, total: total };
+  });
+  var FIRST = DAYS[0].d, LAST = DAYS[DAYS.length - 1].d;
+  var MOCK_START = new Date(2027, 0, 4);
+  var BOOK_DEADLINE = new Date(2026, 11, 21);
+
+  /* ---------- state ---------- */
+  var done = {};
+  var view = null;
+  var filter = 'all';
+  var now = new Date();
+  var todayStr = fd(now);
+  var today00 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  function lsRead() { try { var v = JSON.parse(localStorage.getItem('jm-done') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function lsWrite() { try { localStorage.setItem('jm-done', JSON.stringify(done)); } catch (e) { } }
+
+  /* ---------- render ---------- */
+  function tagHTML(d) {
+    var cls = d.y === 'hol' || d.y === 'hsat' ? 'heavy' : (d.y === 'light' || d.y === 'sunlight' ? 'light' : (d.y === 'rest' ? 'rest' : ''));
+    return '<span class="tag ' + cls + '">' + TYPE_LABEL[d.y] + '</span>';
+  }
+  function blockHTML(b, pre, isNext) {
+    var id = pre + b.key.replace(':', '-');
+    return '<li class="blk' + (done[b.key] ? ' done' : '') + (isNext ? ' next' : '') + '" data-key="' + b.key + '">' +
+      '<input class="tick" type="checkbox" id="' + id + '" data-key="' + b.key + '"' + (done[b.key] ? ' checked' : '') + '>' +
+      '<label class="bm" for="' + id + '"><span class="bl"><span class="time mono">' + showTime(b.time) + '</span>' +
+      '<span class="chip g-' + b.g + '">' + b.gname + '</span><span class="dur mono">' + b.m + ' min</span></span>' +
+      '<span class="bt">' + esc(b.t) + '</span></label></li>';
+  }
+  function dayByDate(s) { for (var i = 0; i < DAYS.length; i++) { if (DAYS[i].d === s) return DAYS[i]; } return null; }
+  function dayIndex(s) { for (var i = 0; i < DAYS.length; i++) { if (DAYS[i].d === s) return i; } return 0; }
+
+  function doneCount(d) { var n = 0; d.blocks.forEach(function (b) { if (done[b.key]) n++; }); return n; }
+
+  function renderToday() {
+    var d = dayByDate(view), el = document.getElementById('todaybody');
+    var dt = d.dt, isToday = d.d === todayStr, nowM = now.getHours() * 60 + now.getMinutes();
+    var nextKey = null;
+    if (isToday) { for (var i = 0; i < d.blocks.length; i++) { var b = d.blocks[i]; if (!done[b.key] && b.end > nowM) { nextKey = b.key; break; } } }
+    var heavy = d.y === 'hol' || d.y === 'hsat';
+    var sub = d.blocks.length ? (fh(d.total) + ' planned across ' + d.blocks.length + (d.blocks.length === 1 ? ' block' : ' blocks') + (heavy ? '. Lunch and dinner are built in. Stop by 8:30pm.' : '.')) : '';
+    var html = '<div class="dayhead"><h2>' + DOWL[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONL[dt.getMonth()] + '</h2>' + tagHTML(d) + (isToday ? '<span class="tag">Today</span>' : '') + '</div>';
+    if (sub) html += '<p class="daysub">' + sub + '</p>';
+    if (d.blocks.length) html += '<div class="dprog" aria-hidden="true"><i id="dprog"></i></div>';
+    html += '<div class="sheet">';
+    if (d.blocks.length) {
+      html += '<ul class="blks">' + d.blocks.map(function (b) { return blockHTML(b, 'td-', b.key === nextKey); }).join('') + '</ul>';
+    } else {
+      html += '<p class="empty">Nothing planned. Sleep, eat properly and see people.</p>';
+    }
+    if (d.n) html += '<p class="note">' + esc(d.n) + '</p>';
+    html += '</div>';
+    el.innerHTML = html;
+    updateDayProgress();
+    document.getElementById('prev').disabled = dayIndex(view) === 0;
+    document.getElementById('next').disabled = dayIndex(view) === DAYS.length - 1;
+  }
+  function updateDayProgress() {
+    var bar = document.getElementById('dprog'); if (!bar) return;
+    var d = dayByDate(view);
+    bar.style.width = (d.blocks.length ? Math.round(100 * doneCount(d) / d.blocks.length) : 0) + '%';
+  }
+
+  function weekStart(dt) { var x = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); var k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
+  function renderSchedule() {
+    var weeks = [], map = {};
+    DAYS.forEach(function (d) {
+      var ws = fd(weekStart(d.dt));
+      if (!map[ws]) { map[ws] = { ws: weekStart(d.dt), days: [] }; weeks.push(map[ws]); }
+      map[ws].days.push(d);
+    });
+    var out = '';
+    weeks.forEach(function (w) {
+      var tot = 0; w.days.forEach(function (d) { tot += d.total; });
+      var inner = '';
+      w.days.forEach(function (d) {
+        var bl = d.blocks.filter(function (b) { return filter === 'all' || b.g === filter; });
+        if (filter !== 'all' && !bl.length) return;
+        var dt = d.dt;
+        inner += '<div class="day' + (d.d === todayStr ? ' is-today' : '') + '" id="d-' + d.d + '">' +
+          '<div class="dd"><div class="dow">' + DOW[dt.getDay()] + ' ' + dt.getDate() + ' ' + MON[dt.getMonth()] + '</div>' +
+          '<div class="dmeta">' + tagHTML(d) + (d.total ? '<span class="mono">' + fh(d.total) + '</span>' : '') + '</div></div>' +
+          '<div class="sheet">' +
+          (bl.length ? '<ul class="blks">' + bl.map(function (b) { return blockHTML(b, 'sc-', false); }).join('') + '</ul>' : '<p class="empty">No study.</p>') +
+          (d.n && filter === 'all' ? '<p class="note">' + esc(d.n) + '</p>' : '') +
+          '</div></div>';
+      });
+      if (!inner) return;
+      var we = new Date(w.ws.getFullYear(), w.ws.getMonth(), w.ws.getDate() + 6);
+      out += '<section class="week"><div class="weekh"><h3>Week of ' + DOW[w.ws.getDay()] + ' ' + w.ws.getDate() + ' ' + MON[w.ws.getMonth()] + '</h3><span class="mono">' + fh(tot) + ' planned</span></div>' + inner + '</section>';
+    });
+    document.getElementById('schedbody').innerHTML = out;
+  }
+  function renderFilters() {
+    var opts = [['all', 'All']].concat(GROUP_ORDER.map(function (k) { return [k, GROUP_NAME[k]]; }));
+    document.getElementById('filters').innerHTML = opts.map(function (o) {
+      return '<button class="fchip" type="button" data-f="' + o[0] + '" aria-pressed="' + (filter === o[0]) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+
+  var TOPICS = [
+    { name: 'Computer Science', k: 'c', rows: [
+      ['Do first', ['7.3-7.7 lists, stacks, hash tables, graphs, trees', '6.4-6.5 floating point, bitwise', '8 Boolean algebra', '5 networks and web', '10.2-10.6 computational thinking', '11 programming techniques', '12 algorithms']],
+      ['Then', ['2.3-2.4', '3 software development', '4 exchanging data']],
+      ['Recall only', ['1', '2.1-2.2', '6.1-6.3', '7.1-7.2', '10.1']]], note: 'Chapter 9 was not in your screenshots. One block on Sat 19 Dec is held for it.' },
+    { name: 'Economics', k: 'e', rows: [
+      ['Do first', ['6 labour market', '7 income and wealth', '14 international economy', '15 exchange rates, growth and development', '2 individual decision making']],
+      ['Then', ['3.4-3.6', '4.1-4.5 and 4.8', '5.1-5.6 and 5.10-5.12', '8.4 and 8.6-8.10', '10.5-10.6', '11, 12 and 13']],
+      ['Recall only', ['1', '3.1-3.3', '4.6-4.7', '5.7-5.9', '8.1-8.3 and 8.5', '9', '10.1-10.4']]] },
+    { name: 'Maths', k: 'm', rows: [
+      ['Do first', ['Not rated yet: Y1 Ch 1-14, Y2 Ch 1-11, Statistics and Mechanics']],
+      ['Method', ['A-level exam questions first, then TMUA-style questions on the same chapters']]], note: 'Rate the confidence column in your sheet and the order can be tightened.' },
+    { name: 'TMUA', k: 't', rows: [
+      ['Do first', ['Paper 2 reasoning: logic, proof, counterexamples']],
+      ['Then', ['Paper 1 on Maths content: algebra, functions, sequences, calculus']],
+      ['Practice', ['Five full timed sittings: 5, 12 and 19 Dec, 29 Dec and 2 Jan', 'Error log after every sitting']]] }
+  ];
+  function renderTopics() {
+    document.getElementById('topiccards').innerHTML = TOPICS.map(function (t) {
+      return '<article class="card"><h3><span class="chip g-' + t.k + '">' + t.name + '</span></h3><dl>' +
+        t.rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd><ul>' + r[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></dd></div>'; }).join('') +
+        '</dl>' + (t.note ? '<p class="cnote">' + esc(t.note) + '</p>' : '') + '</article>';
+    }).join('');
+  }
+
+  /* ---------- stats ---------- */
+  function updateStats() {
+    var planned = 0, got = 0, nb = 0, nd = 0, byG = {};
+    GROUP_ORDER.forEach(function (k) { byG[k] = { p: 0, d: 0 }; });
+    DAYS.forEach(function (d) {
+      d.blocks.forEach(function (b) {
+        planned += b.m; nb++; byG[b.g].p += b.m;
+        if (done[b.key]) { got += b.m; nd++; byG[b.g].d += b.m; }
+      });
+    });
+    var daysTo = Math.round((MOCK_START - today00) / 86400000);
+    var restLeft = DAYS.filter(function (d) { return d.y === 'rest' && d.d >= todayStr; }).length;
+    var dd = daysTo > 0 ? daysTo : 0;
+    document.getElementById('stats').innerHTML =
+      '<div class="stat"><dt>Days to mocks</dt><dd>' + dd + '</dd></div>' +
+      '<div class="stat"><dt>Hours done</dt><dd>' + hrs(got) + ' <small>of ' + hrs(planned) + '</small></dd></div>' +
+      '<div class="stat"><dt>Blocks done</dt><dd>' + nd + ' <small>of ' + nb + '</small></dd></div>' +
+      '<div class="stat"><dt>Rest days left</dt><dd>' + restLeft + ' <small>of 4</small></dd></div>';
+    var max = 0; GROUP_ORDER.forEach(function (k) { if (byG[k].p > max) max = byG[k].p; });
+    document.getElementById('bars').innerHTML = '<p class="bars-h mono">HOURS DONE OF PLANNED, BY SUBJECT</p>' + GROUP_ORDER.map(function (k) {
+      var g = byG[k], w = max ? Math.round(100 * g.p / max) : 0, f = g.p ? Math.round(100 * g.d / g.p) : 0;
+      return '<div class="brow g-' + k + '"><span class="lbl">' + GROUP_NAME[k] + '</span>' +
+        '<div style="width:' + w + '%;min-width:24px"><div class="trk"><i style="width:' + f + '%"></i></div></div>' +
+        '<span class="val mono">' + hrs(g.d) + ' / ' + hrs(g.p) + ' h</span></div>';
+    }).join('');
+    var heavyDays = DAYS.filter(function (d) { return d.y === 'hol' || d.y === 'hsat'; }).length;
+    document.getElementById('lede').textContent = 'A-level mocks and the TMUA. ' + hrs(planned) + ' hours over ' + DAYS.length + ' days, 4 rest days, and ' + heavyDays + ' heavy holiday days of about 8.5 hours.';
+    var bk = document.getElementById('booking');
+    var left = Math.round((BOOK_DEADLINE - today00) / 86400000);
+    if (left >= 0) {
+      bk.hidden = false;
+      bk.textContent = left === 0 ? 'TMUA booking closes at 6pm today.' : 'TMUA booking closes Mon 21 Dec at 6pm, in ' + left + (left === 1 ? ' day' : ' days') + '. Pick a day with no mock paper.';
+    } else { bk.hidden = true; }
+  }
+
+  function syncTicks() {
+    var boxes = document.querySelectorAll('input.tick');
+    for (var i = 0; i < boxes.length; i++) {
+      var k = boxes[i].getAttribute('data-key'), v = !!done[k];
+      boxes[i].checked = v;
+      var li = boxes[i].closest('.blk'); if (li) li.classList.toggle('done', v);
+    }
+  }
+  function refresh() { syncTicks(); updateStats(); updateDayProgress(); }
+  function renderAll() { renderToday(); renderSchedule(); updateStats(); }
+
+  /* ---------- persistence: account via db when available, device otherwise ---------- */
+  var docRef = null, saveTimer = null, saving = false, dirty = false, syncOk = false;
+  function setSync(msg) { document.getElementById('sync').textContent = msg; }
+  function schedSave() {
+    lsWrite();
+    if (!docRef) { setSync('Saved on this device.'); return; }
+    dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+  }
+  function flush() {
+    if (saving) { saveTimer = setTimeout(flush, 300); return; }
+    if (!dirty || !docRef) return;
+    saving = true; dirty = false;
+    docRef.set({ v: 1, done: JSON.parse(JSON.stringify(done)) }).then(function () {
+      saving = false; setSync('Saved to your account.'); if (dirty) schedSave();
+    }, function () {
+      saving = false; docRef = null; setSync('Saved on this device only.');
+    });
+  }
+  function initStore() {
+    var C = window.claude;
+    if (!C || typeof C.use !== 'function') { setSync('Saved on this device.'); return; }
+    setSync('Saved on this device. Checking your account...');
+    Promise.all([C.use('user'), C.use('db')]).then(function (r) {
+      var user = r[0], db = r[1];
+      if (!user || !db) { setSync('Saved on this device.'); return null; }
+      return user.id().then(function (id) {
+        if (!id) { setSync('Saved on this device.'); return; }
+        var ref = db.doc('data/users/' + id + '/progress');
+        var timer = setTimeout(function () { if (!syncOk) setSync('Account unreachable for now. Saved on this device.'); }, 10000);
+        docRef = ref;
+        ref.onSnapshot(function (snap) {
+          if (!snap.metadata.fromCache) { syncOk = true; clearTimeout(timer); setSync('Saved to your account.'); }
+          if (snap.exists && !snap.metadata.hasPendingWrites && !dirty && !saving) {
+            var data = snap.data();
+            if (data && data.done && typeof data.done === 'object') {
+              var next = JSON.stringify(data.done);
+              if (next !== JSON.stringify(done)) { done = JSON.parse(next); lsWrite(); renderAll(); }
+            }
+          }
+        }, function () { docRef = null; clearTimeout(timer); setSync('Saved on this device only.'); });
+      });
+    }).catch(function () { setSync('Saved on this device.'); });
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('tick')) {
+      var k = t.getAttribute('data-key');
+      if (t.checked) done[k] = true; else delete done[k];
+      refresh(); schedSave();
+    }
+  });
+  document.getElementById('prev').addEventListener('click', function () { var i = dayIndex(view); if (i > 0) { view = DAYS[i - 1].d; renderToday(); } });
+  document.getElementById('next').addEventListener('click', function () { var i = dayIndex(view); if (i < DAYS.length - 1) { view = DAYS[i + 1].d; renderToday(); } });
+  document.getElementById('todaybtn').addEventListener('click', function () { view = clampDate(todayStr); renderToday(); });
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.fchip') : null; if (!b) return;
+    filter = b.getAttribute('data-f'); renderFilters(); renderSchedule();
+  });
+  var resetArmed = false, resetTimer = null;
+  document.getElementById('reset').addEventListener('click', function () {
+    var btn = this;
+    if (!resetArmed) { resetArmed = true; btn.textContent = 'Tap again to clear every tick'; resetTimer = setTimeout(function () { resetArmed = false; btn.textContent = 'Reset ticks'; }, 4000); return; }
+    clearTimeout(resetTimer); resetArmed = false; btn.textContent = 'Reset ticks';
+    done = {}; refresh(); schedSave();
+  });
+
+  var TABS = ['today', 'schedule', 'topics', 'mock-week'];
+  function showTab(name) {
+    if (TABS.indexOf(name) < 0) name = 'today';
+    TABS.forEach(function (t) {
+      var on = t === name;
+      document.getElementById('p-' + t).hidden = !on;
+      document.getElementById('tab-' + t).setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.tab') : null; if (!b) return;
+    var name = b.getAttribute('data-tab');
+    if (location.hash.replace('#', '') !== name) { try { location.hash = name; } catch (err) { } }
+    showTab(name);
+  });
+  window.addEventListener('hashchange', function () { showTab(location.hash.replace('#', '')); });
+
+  function clampDate(s) { return s < FIRST ? FIRST : (s > LAST ? LAST : s); }
+
+  /* ---------- boot ---------- */
+  done = lsRead();
+  view = clampDate(todayStr);
+  renderFilters();
+  renderTopics();
+  renderAll();
+  showTab(location.hash.replace('#', ''));
+  initStore();
+})();
+</script>
+</body>
+</html>
